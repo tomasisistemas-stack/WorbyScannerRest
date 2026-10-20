@@ -1,0 +1,48 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{86932C57-0F10-4DBD-82A2-E71C62F190EF}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="..\WorbyScanner\WorbyScanner.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="WorbyScannerRest.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="WorbyScanner">
+        <MSBuild Projects="..\WorbyScanner\WorbyScanner.dproj"/>
+    </Target>
+    <Target Name="WorbyScanner:Clean">
+        <MSBuild Projects="..\WorbyScanner\WorbyScanner.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="WorbyScanner:Make">
+        <MSBuild Projects="..\WorbyScanner\WorbyScanner.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="WorbyScannerRest">
+        <MSBuild Projects="WorbyScannerRest.dproj"/>
+    </Target>
+    <Target Name="WorbyScannerRest:Clean">
+        <MSBuild Projects="WorbyScannerRest.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="WorbyScannerRest:Make">
+        <MSBuild Projects="WorbyScannerRest.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="WorbyScanner;WorbyScannerRest"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="WorbyScanner:Clean;WorbyScannerRest:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="WorbyScanner:Make;WorbyScannerRest:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>
