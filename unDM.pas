@@ -34,6 +34,7 @@ type
     function AlertaEstoqueMinimo: string;
     function AlertaEstoqueMinimoLista: TDataSet;
     function ImprimirEtiqueta(CodigoProduto, Quantidade, CaminhoImpressora: string; out Erro: string): Boolean;
+    function CadastrarCodigoBarra(CodProduto, CodBarras: string; out Erro: string): Boolean;
   end;
 
 var
@@ -81,13 +82,14 @@ begin
   FDConnection.Connected;
   qConsulta.Close;
   qConsulta.SQL.Clear;
-  qConsulta.SQL.Text := 'SELECT a.COD_PRODUTO, a.NOM_PRODUTO, a.CODIGO_BARRA, a.qtd_estoque, a.qtd_reservado, a.qtd_estoque_min, a.qtd_estoque_max, S.IMAGEM_BD ' +
+  qConsulta.SQL.Text := 'SELECT distinct a.COD_PRODUTO, a.NOM_PRODUTO, a.CODIGO_BARRA, a.qtd_estoque, a.qtd_reservado, a.qtd_estoque_min, a.qtd_estoque_max, S.IMAGEM_BD ' +
                         'FROM PRODUTO a ' +
                         'LEFT OUTER JOIN SUBCATEGORIA S ON S.ID = A.SUBCATEGORIA '+
+                        'LEFT OUTER JOIN COD_BARRAS B ON B.COD_PRODUTO = A.COD_PRODUTO '+
                         'WHERE a.STATUS <> ''S'' ';
 
   if Trim(codebar) <> '' then
-    qConsulta.SQL.Add(' and a.codigo_barra = :codebar ')
+     qConsulta.sql.Add( ' and (a.codigo_barra = :codebar or b.cod_barras = :codebar)')
   else
     qConsulta.SQL.Add(' AND (A.NOM_PRODUTO LIKE ''%' + desc + '%'' ' +
                       '   or a.cod_produto = :id) ');
@@ -112,15 +114,16 @@ begin
   FDConnection.Connected;
   qConsulta.Close;
   qConsulta.sql.clear;
-  qConsulta.sql.text := 'SELECT a.COD_PRODUTO, a.NOM_PRODUTO, a.CODIGO_BARRA, coalesce(a.QTD_ESTOQUE, 0) as qtd_estoque, s.imagem_bd, '+
+  qConsulta.sql.text := 'SELECT distinct a.COD_PRODUTO, a.NOM_PRODUTO, a.CODIGO_BARRA, coalesce(a.QTD_ESTOQUE, 0) as qtd_estoque, s.imagem_bd, '+
                         '(SELECT DISTINCT max(B.DATA_ACERTO) FROM ACERTO_ESTOQUE B WHERE B.DATA_ACERTO between :DT_INI and :DT_FIM AND B.COD_PRODUTO = A.COD_PRODUTO) AS DATA_ACERTO '+
                         'FROM PRODUTO a  '+
+                        'LEFT OUTER JOIN COD_BARRAS B ON B.COD_PRODUTO = A.COD_PRODUTO '+
                         'LEFT OUTER JOIN SUBCATEGORIA S ON S.ID = A.SUBCATEGORIA '+
                         'where '+
                         ' A.STATUS <> ''S'' ';
 
    if trim(codebar) <> '' then
-     qConsulta.sql.Add( ' and a.codigo_barra = :codebar ')
+     qConsulta.sql.Add( ' and (a.codigo_barra = :codebar or b.cod_barras = :codebar)')
    else if StrToIntDef(desc, 0) <> 0 then
      qConsulta.sql.Add( ' AND (A.cod_produto = '+desc+') ')
    else
@@ -183,7 +186,7 @@ begin
   FDConnection.Connected;
   qConsulta.Close;
   qConsulta.sql.clear;
-  qConsulta.sql.text := 'SELECT a.COD_PRODUTO||'' - ''||a.NOM_PRODUTO as produto, cast(a.qtd_estoque as integer) as qtd_estoque, cast(a.qtd_reservado as integer) as qtd_reservado, cast(a.qtd_estoque_min as integer) as qtd_estoque_min, cast(a.qtd_estoque_max as integer) as qtd_estoque_max, a.cod_produto, a.NOM_PRODUTO, a.QTD_EMBALAGEM, A.UNIDADE, A.CODIGO_BARRA, s.imagem_bd ' +
+  qConsulta.sql.text := 'SELECT distinct a.COD_PRODUTO||'' - ''||a.NOM_PRODUTO as produto, cast(a.qtd_estoque as integer) as qtd_estoque, cast(a.qtd_reservado as integer) as qtd_reservado, cast(a.qtd_estoque_min as integer) as qtd_estoque_min, cast(a.qtd_estoque_max as integer) as qtd_estoque_max, a.cod_produto, a.NOM_PRODUTO, a.QTD_EMBALAGEM, A.UNIDADE, A.CODIGO_BARRA, s.imagem_bd ' +
                         'FROM PRODUTO a LEFT OUTER JOIN SUBCATEGORIA s ON s.ID = a.SUBCATEGORIA ' +
                         'where a.cod_produto =:id';
   qConsulta.ParambyName('id').asInteger := StrToInt(id);
@@ -197,7 +200,7 @@ begin
   FDConnection.Connected;
   qConsulta.Close;
   qConsulta.sql.clear;
-  qConsulta.sql.text := 'SELECT a.cod_produto, a.nom_produto, a.qtd_embalagem, a.COD_PRODUTO||'' -''||a.NOM_PRODUTO as produto, cast(a.qtd_estoque as integer) as qtd_estoque, cast(a.qtd_reservado as integer) as qtd_reservado, cast(a.qtd_estoque_min as integer) as qtd_estoque_min, cast(a.qtd_estoque_max as integer) as qtd_estoque_max, a.preco_venda, a.unidade, a.codigo_barra, s.imagem_bd ' +
+  qConsulta.sql.text := 'SELECT distinct a.cod_produto, a.nom_produto, a.qtd_embalagem, a.COD_PRODUTO||'' -''||a.NOM_PRODUTO as produto, cast(a.qtd_estoque as integer) as qtd_estoque, cast(a.qtd_reservado as integer) as qtd_reservado, cast(a.qtd_estoque_min as integer) as qtd_estoque_min, cast(a.qtd_estoque_max as integer) as qtd_estoque_max, a.preco_venda, a.unidade, a.codigo_barra, s.imagem_bd ' +
                         'FROM PRODUTO a LEFT OUTER join subcategoria s on s.id = a.subcategoria where a.CODIGO_BARRA = ' + quotedstr(Codigo) + ' OR ' +
                         'a.cod_produto in (SELECT b.COD_PRODUTO FROM COD_BARRAS b where b.COD_PRODUTO = a.COD_PRODUTO and b.COD_BARRAS = ' + quotedstr(Codigo) + ') ';
   if StrToIntDef(Codigo, 0) > 0 then
@@ -265,7 +268,7 @@ begin
   qConsulta.Close;
   qConsulta.SQL.Clear;
   qConsulta.SQL.Text :=
-    'SELECT P.COD_PRODUTO, P.NOM_PRODUTO, P.QTD_ESTOQUE, P.QTD_RESERVADO, P.QTD_ESTOQUE_MIN, S.IMAGEM_BD ' +
+    'SELECT DISTINCT P.COD_PRODUTO, P.NOM_PRODUTO, P.QTD_ESTOQUE, P.QTD_RESERVADO, P.QTD_ESTOQUE_MIN, S.IMAGEM_BD ' +
     'FROM PRODUTO P ' +
     'LEFT OUTER JOIN SUBCATEGORIA S ON S.ID = P.SUBCATEGORIA ' +
     'WHERE P.QTD_ESTOQUE_MIN > 0 ' +
@@ -286,7 +289,7 @@ begin
   qConsulta.Close;
   qConsulta.SQL.Clear;
   qConsulta.SQL.Text :=
-    'SELECT P.COD_PRODUTO, P.NOM_PRODUTO, P.QTD_ESTOQUE, P.QTD_RESERVADO, P.QTD_ESTOQUE_MIN, S.IMAGEM_BD ' +
+    'SELECT DISTINCT P.COD_PRODUTO, P.NOM_PRODUTO, P.QTD_ESTOQUE, P.QTD_RESERVADO, P.QTD_ESTOQUE_MIN, S.IMAGEM_BD ' +
     'FROM PRODUTO P ' +
     'LEFT OUTER JOIN SUBCATEGORIA S ON S.ID = P.SUBCATEGORIA ' +
     'WHERE P.QTD_ESTOQUE_MIN > 0 ' +
@@ -352,7 +355,7 @@ begin
   qConsulta.Close;
   qConsulta.SQL.Clear;
   qConsulta.SQL.Text :=
-    'SELECT COD_PRODUTO, NOM_PRODUTO, QTD_EMBALAGEM, UNIDADE, CODIGO_BARRA, MOSTRAR_EMB_ETIQUETA ' +
+    'SELECT DISTINCT COD_PRODUTO, NOM_PRODUTO, QTD_EMBALAGEM, UNIDADE, CODIGO_BARRA, MOSTRAR_EMB_ETIQUETA ' +
     'FROM PRODUTO WHERE COD_PRODUTO = :COD';
   qConsulta.ParamByName('COD').AsInteger := StrToInt(CodigoProduto);
   qConsulta.Open;
@@ -497,6 +500,90 @@ begin
 
   Result := True;
 end;
+
+function TDM.CadastrarCodigoBarra(CodProduto, CodBarras: string; out Erro: string): Boolean;
+var
+  Cod: Integer;
+  Barras: string;
+begin
+  Result := False;
+  Erro := '';
+
+  Cod := StrToIntDef(Trim(CodProduto), 0);
+  Barras := Trim(CodBarras);
+
+  if Cod <= 0 then
+  begin
+    Erro := 'Codigo de produto invalido';
+    Exit;
+  end;
+
+  if Barras = '' then
+  begin
+    Erro := 'Codigo de barras nao informado';
+    Exit;
+  end;
+
+  // a coluna cod_barras e CHAR(23)
+  if Length(Barras) > 23 then
+  begin
+    Erro := 'Codigo de barras excede 23 caracteres';
+    Exit;
+  end;
+
+  FDConnection.Connected;
+
+  // 1) o produto precisa existir
+  qConsulta.Close;
+  qConsulta.SQL.Text := 'SELECT 1 FROM PRODUTO WHERE COD_PRODUTO = :COD';
+  qConsulta.ParamByName('COD').AsInteger := Cod;
+  qConsulta.Open;
+  if qConsulta.IsEmpty then
+  begin
+    Erro := 'Produto nao encontrado';
+    Exit;
+  end;
+
+  // 2) o codigo de barras nao pode estar em outro produto
+  qConsulta.Close;
+  qConsulta.SQL.Text :=
+    'SELECT cod_produto FROM cod_barras WHERE cod_barras = :B1 ' +
+    'UNION ' +
+    'SELECT cod_produto FROM PRODUTO WHERE codigo_barra = :B2';
+  qConsulta.ParamByName('B1').AsString := Barras;
+  qConsulta.ParamByName('B2').AsString := Barras;
+  qConsulta.Open;
+  if not qConsulta.IsEmpty then
+  begin
+    Erro := 'Codigo de barras ja cadastrado no produto ' + qConsulta.Fields[0].AsString;
+    Exit;
+  end;
+
+  // 3) insere
+  try
+    if not FDConnection.InTransaction then
+      FDConnection.StartTransaction;
+
+    qConsulta.Close;
+    qConsulta.SQL.Text :=
+      'INSERT INTO cod_barras (cod_barras, cod_produto, data) ' +
+      'VALUES (:BARRAS, :COD, CURRENT_DATE)';
+    qConsulta.ParamByName('BARRAS').AsString := Barras;
+    qConsulta.ParamByName('COD').AsInteger := Cod;
+    qConsulta.ExecSQL;
+
+    FDConnection.Commit;
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      if FDConnection.InTransaction then
+        FDConnection.Rollback;
+      Erro := 'Falha ao cadastrar codigo de barras: ' + E.Message;
+    end;
+  end;
+end;
+
 end.
 
 

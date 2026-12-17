@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <BorlandProject>
 	<ActiveMobileDevice>
-		<NoProfile Android64="Nexus_6"/>
+		<NoProfile Android64=""/>
 	</ActiveMobileDevice>
 </BorlandProject>

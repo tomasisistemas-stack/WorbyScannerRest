@@ -171,6 +171,23 @@ begin
         DMEtiqueta.Free;
       end;
     end);
+  THorse.Post('/codigobarra/cadastrar',
+    procedure(Req: THorseRequest; Res: THorseResponse)
+    var
+      DMCod: TDM;
+      Erro: string;
+    begin
+      DMCod := TDM.Create(nil);
+      try
+        if DMCod.CadastrarCodigoBarra(Req.Query['cod_produto'], Req.Query['cod_barras'], Erro) then
+          Res.Send('OK')
+        else
+          Res.Status(400).Send(Erro);
+      finally
+        DMCod.Free;
+      end;
+    end);
+
   THorse.Listen(ReadServerPort);
 end.
 
